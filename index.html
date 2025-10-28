@@ -156,6 +156,7 @@
             if (message.includes('API key not valid')) { return 'La chiave API non è valida o non è configurata correttamente.'; }
             if (message.includes('429') || message.includes('quota') || message.includes('RESOURCE_EXHAUSTED')) { return 'Hai fatto troppe richieste in poco tempo! Attendi un minuto e riprova.'; }
             if (message.includes('SAFETY')) { return 'La richiesta è stata bloccata per motivi di sicurezza. Prova a modificare il testo.'; }
+            if (message.includes('non ha la struttura corretta') || message.includes('non è valida')) { return "L'IA ha fornito una risposta in un formato non valido. A volte succede, prova a fare di nuovo la richiesta!"; }
             return 'Qualcosa è andato storto. Riprova più tardi.';
         };
 
@@ -170,6 +171,11 @@
                     throw new Error("API key not found.");
                 }
                 const textPlan = await generateWeeklyPlanText(weeklyIngredients, numberOfMeals, servings, excludedIngredients, planType);
+
+                if (!textPlan || !Array.isArray(textPlan.recipes) || !Array.isArray(textPlan.shoppingList) || !textPlan.title) {
+                    console.error("Risposta AI non valida o incompleta:", textPlan);
+                    throw new Error("La risposta dell'IA non ha la struttura corretta.");
+                }
                 
                 // Mostra subito il piano con i loader per le immagini
                 setWeeklyPlan(textPlan);
@@ -212,6 +218,12 @@
                 });
 
                 const { recipe: newRecipeData, updatedShoppingList } = await generateSingleRecipe(originalPlan, recipeIndex, weeklyIngredients, planType, excludedIngredients);
+                
+                if (!newRecipeData || !updatedShoppingList || !newRecipeData.recipeName) {
+                     console.error("Risposta AI per lo swap non valida:", { newRecipeData, updatedShoppingList });
+                     throw new Error("La risposta dell'IA per la sostituzione non è valida.");
+                }
+
                 const newImageUrl = await generateRecipeImage(newRecipeData.recipeName);
                 
                 const finalNewRecipe = { ...newRecipeData, imageUrl: newImageUrl };
