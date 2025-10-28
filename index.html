@@ -38,283 +38,546 @@
   <script type="importmap">
 {
   "imports": {
-    "react": "https://aistudiocdn.com/react@^19.2.0",
-    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
-    "react/": "https://aistudiocdn.com/react@^19.2.0/",
-    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.26.0"
+    "react": "https://esm.sh/react@18.3.1",
+    "react-dom/client": "https://esm.sh/react-dom@18.3.1/client",
+    "@google/genai": "https://esm.sh/@google/genai"
   }
 }
 </script>
-<link rel="stylesheet" href="/index.css">
 </head>
   <body>
     <div id="root"></div>
     <script type="module">
-        import React, { useState, useEffect } from 'react';
+        import React, { useState, useEffect, useCallback } from 'react';
         import ReactDOM from 'react-dom/client';
-        import { GoogleGenAI, Type, Modality } from "@google/genai";
+        import { GoogleGenAI, Type } from "@google/genai";
 
-        // --- ICONS (integrati per semplicità) ---
-        const ChefHat = (props) => ( React.createElement("svg",{xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2",strokeLinecap:"round",strokeLinejoin:"round",...props}, React.createElement("path",{d:"M10 18H4a2 2 0 0 1-2-2v-3.5a1.5 1.5 0 0 1 .5-1.2L6 8.3V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v3.3l3.5 3a1.5 1.5 0 0 1 .5 1.2V16a2 2 0 0 1-2 2h-2"}), React.createElement("path",{d:"M6 5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v0"}), React.createElement("path",{d:"M10 18v3"}), React.createElement("path",{d:"M14 18v3"})) );
-        const ShoppingCart = (props) => ( React.createElement("svg",{xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2",strokeLinecap:"round",strokeLinejoin:"round",...props}, React.createElement("circle",{cx:"8",cy:"21",r:"1"}), React.createElement("circle",{cx:"19",cy:"21",r:"1"}), React.createElement("path",{d:"M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.16"})) );
-        const Utensils = (props) => ( React.createElement("svg",{xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2",strokeLinecap:"round",strokeLinejoin:"round",...props}, React.createElement("path",{d:"M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"}), React.createElement("path",{d:"M7 2v20"}), React.createElement("path",{d:"M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3z"})) );
-        const Clock = (props) => ( React.createElement("svg",{xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2",strokeLinecap:"round",strokeLinejoin:"round",...props}, React.createElement("circle",{cx:"12",cy:"12",r:"10"}), React.createElement("polyline",{points:"12 6 12 12 16 14"})) );
-        const BarChart = (props) => ( React.createElement("svg",{xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2",strokeLinecap:"round",strokeLinejoin:"round",...props}, React.createElement("line",{x1:"12",y1:"20",x2:"12",y2:"10"}), React.createElement("line",{x1:"18",y1:"20",x2:"18",y2:"4"}), React.createElement("line",{x1:"6",y1:"20",x2:"6",y2:"16"})) );
-        const Users = (props) => ( React.createElement("svg",{xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2",strokeLinecap:"round",strokeLinejoin:"round",...props}, React.createElement("path",{d:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"}), React.createElement("circle",{cx:"9",cy:"7",r:"4"}), React.createElement("path",{d:"M22 21v-2a4 4 0 0 0-3-3.87"}), React.createElement("path",{d:"M16 3.13a4 4 0 0 1 0 7.75"})) );
-        const Trash = (props) => ( React.createElement("svg",{xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2",strokeLinecap:"round",strokeLinejoin:"round",...props}, React.createElement("path",{d:"M3 6h18"}), React.createElement("path",{d:"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"}), React.createElement("path",{d:"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"})) );
-        const Bookmark = (props) => ( React.createElement("svg",{xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2",strokeLinecap:"round",strokeLinejoin:"round",...props}, React.createElement("path",{d:"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"})) );
-        const Replace = (props) => ( React.createElement("svg",{xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2",strokeLinecap:"round",strokeLinejoin:"round",...props}, React.createElement("path",{d:"M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"}), React.createElement("path",{d:"M3 3v5h5"}), React.createElement("path",{d:"M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"}), React.createElement("path",{d:"M21 21v-5h-5"})) );
-        const BookOpen = (props) => ( React.createElement("svg",{xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2",strokeLinecap:"round",strokeLinejoin:"round",...props}, React.createElement("path",{d:"M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"}), React.createElement("path",{d:"M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"})) );
-        const ArrowLeft = (props) => ( React.createElement("svg",{xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2",strokeLinecap:"round",strokeLinejoin:"round",...props}, React.createElement("path",{d:"M19 12H5"}), React.createElement("path",{d:"m12 19-7-7 7-7"})) );
-        const ClipboardList = (props) => ( React.createElement("svg",{xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2",strokeLinecap:"round",strokeLinejoin:"round",...props}, React.createElement("rect",{x:"8",y:"2",width:"8",height:"4",rx:"1",ry:"1"}), React.createElement("path",{d:"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"}), React.createElement("path",{d:"M12 11h4"}), React.createElement("path",{d:"M12 16h4"}), React.createElement("path",{d:"M8 11h.01"}), React.createElement("path",{d:"M8 16h.01"})) );
-        const CalendarDays = (props) => ( React.createElement("svg",{xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2",strokeLinecap:"round",strokeLinejoin:"round",...props}, React.createElement("rect",{width:"18",height:"18",x:"3",y:"4",rx:"2",ry:"2"}), React.createElement("line",{x1:"16",x2:"16",y1:"2",y2:"6"}), React.createElement("line",{x1:"8",x2:"8",y1:"2",y2:"6"}), React.createElement("line",{x1:"3",x2:"21",y1:"10",y2:"10"}), React.createElement("path",{d:"M8 14h.01"}), React.createElement("path",{d:"M12 14h.01"}), React.createElement("path",{d:"M16 14h.01"}), React.createElement("path",{d:"M8 18h.01"}), React.createElement("path",{d:"M12 18h.01"}), React.createElement("path",{d:"M16 18h.01"})) );
-        const Lightbulb = (props) => ( React.createElement("svg",{xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2",strokeLinecap:"round",strokeLinejoin:"round",...props}, React.createElement("path",{d:"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"}), React.createElement("path",{d:"M9 18h6"}), React.createElement("path",{d:"M10 22h4"})) );
-        const X = (props) => ( React.createElement("svg",{xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2",strokeLinecap:"round",strokeLinejoin:"round",...props}, React.createElement("line",{x1:"18",y1:"6",x2:"6",y2:"18"}), React.createElement("line",{x1:"6",y1:"6",x2:"18",y2:"18"})) );
-        const UtensilsCrossed = (props) => ( React.createElement("svg",{xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2",strokeLinecap:"round",strokeLinejoin:"round",...props}, React.createElement("path",{d:"M20 17h-2c0-3.3-2.7-6-6-6s-6 2.7-6 6H4a2 2 0 0 0-2 2v2h20v-2a2 2 0 0 0-2-2Z"}), React.createElement("path",{d:"M12 2a4 4 0 0 0-4 4v5h8V6a4 4 0 0 0-4-4Z"})) );
-        const Save = (props) => ( React.createElement("svg",{xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2",strokeLinecap:"round",strokeLinejoin:"round",...props}, React.createElement("path",{d:"M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"}), React.createElement("polyline",{points:"17 21 17 13 7 13 7 21"}), React.createElement("polyline",{points:"7 3 7 8 15 8"})) );
-        const Archive = (props) => ( React.createElement("svg",{xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2",strokeLinecap:"round",strokeLinejoin:"round",...props}, React.createElement("rect",{width:"20",height:"5",x:"2",y:"3",rx:"1"}), React.createElement("path",{d:"M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"}), React.createElement("path",{d:"M10 12h4"})) );
+        // --- ICONS ---
+        const createIcon = (paths) => (props) => React.createElement("svg",{xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2",strokeLinecap:"round",strokeLinejoin:"round",...props}, ...paths.map(d => React.createElement("path",{d})));
+        const ChefHat = createIcon(["M10 18H4a2 2 0 0 1-2-2v-3.5a1.5 1.5 0 0 1 .5-1.2L6 8.3V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v3.3l3.5 3a1.5 1.5 0 0 1 .5 1.2V16a2 2 0 0 1-2 2h-2","M6 5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v0","M10 18v3","M14 18v3"]);
+        const Clock = createIcon(["M22 12h-4","M4 12H2","M12 2v2","M12 18v2","m15.4-10.6-.7.7","m-9.8 9.8-.7.7","m9.8 0-.7-.7","m-9.8-9.8-.7-.7","M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10z"]);
+        const BarChart = createIcon(["M12 20V10","M18 20V4","M6 20V16"]);
+        const Users = createIcon(["M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2","M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8z","M22 21v-2a4 4 0 0 0-3-3.87","M16 3.13a4 4 0 0 1 0 7.75"]);
+        const CalendarDays = createIcon(["M8 2v4","M16 2v4","M21 13V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8","M1 10h22","M19 19v3m-3-1 3 3 3-3"]);
+        const Replace = createIcon(["M14 4a2 2 0 0 1 2 2v4h-2V6h-4V4Z","M6 14H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h4v2H4v4Z","m20 10-4 4","M10 20l4-4","m-4 0 4 4","M4 4l16 16"]);
+        const ShoppingCart = createIcon(["M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z","M3 6h18","M16 10a4 4 0 0 1-8 0"]);
+        const UtensilsCrossed = createIcon(["m16 2-3.3 3.3a2.4 2.4 0 0 0 0 3.4L16 12","m-4.5 4.5 1 1a2.4 2.4 0 0 0 3.4 0L22 12","M8 12 2 6","M12 16l6-6","M12 8l-1.4-1.4a2.4 2.4 0 0 0-3.4 0L2 12","m4.5 4.5-1-1a2.4 2.4 0 0 0-3.4 0L2 12"]);
+        const X = createIcon(["M18 6 6 18","M6 6l12 12"]);
+        const HeartPulse = createIcon(["M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z","M3.22 12H9.5l.5-1 2 4.4 2-5L15 12h5.8"]);
 
-        // --- GEMINI SERVICE (integrato) ---
-        const textPlanSchema = { type: Type.OBJECT, properties: { title: { type: Type.STRING, description: "Un titolo creativo per il piano settimanale, es: 'Piano di Battaglia Anti-Spreco'." }, shoppingList: { type: Type.ARRAY, description: "La lista della spesa consolidata con SOLO gli ingredienti necessari per TUTTE le ricette del piano ma NON presenti nella lista di ingredienti fornita dall'utente. Deve essere unica e senza duplicati.", items: { type: Type.STRING } }, recipes: { type: Type.ARRAY, description: "Un array contenente esattamente il numero di oggetti ricetta richiesti dall'utente.", items: { type: Type.OBJECT, properties: { recipeName: { type: Type.STRING, description: "Nome della ricetta." }, description: { type: Type.STRING, description: "Breve descrizione del piatto." }, ingredients: { type: Type.ARRAY, items: { type: Type.STRING }, description: "Lista ingredienti con quantità per questa specifica ricetta." }, instructions: { type: Type.ARRAY, items: { type: Type.STRING }, description: "Passaggi per la preparazione." }, prepTime: { type: Type.STRING, description: "Tempo di preparazione. Es: '10 min'" }, cookTime: { type: Type.STRING, description: "Tempo di cottura. Es: '15 min'" }, difficulty: { type: Type.STRING, description: "Può essere 'Facile', 'Medio' o 'Difficile'." }, servings: { type: Type.INTEGER, description: "Numero di porzioni, deve corrispondere a quello richiesto." }, }, required: ["recipeName", "description", "ingredients", "instructions", "prepTime", "cookTime", "difficulty", "servings"], } } }, required: ["title", "shoppingList", "recipes"], };
-        const swapRecipeSchema = { type: Type.OBJECT, properties: { recipe: { type: Type.OBJECT, properties: { recipeName: { type: Type.STRING, description: "Nome della ricetta." }, description: { type: Type.STRING, description: "Breve descrizione del piatto." }, ingredients: { type: Type.ARRAY, items: { type: Type.STRING }, description: "Lista ingredienti con quantità per questa specifica ricetta." }, instructions: { type: Type.ARRAY, items: { type: Type.STRING }, description: "Passaggi per la preparazione." }, prepTime: { type: Type.STRING, description: "Tempo di preparazione. Es: '10 min'" }, cookTime: { type: Type.STRING, description: "Tempo di cottura. Es: '15 min'" }, difficulty: { type: Type.STRING, description: "Può essere 'Facile', 'Medio' o 'Difficile'." }, servings: { type: Type.INTEGER, description: "Numero di porzioni, deve corrispondere a quello richiesto." }, }, required: ["recipeName", "description", "ingredients", "instructions", "prepTime", "cookTime", "difficulty", "servings"], }, updatedShoppingList: { type: Type.ARRAY, description: "La NUOVA lista della spesa consolidata, ricalcolata basandosi sul nuovo set di ricette (quella nuova + quelle vecchie non cambiate) e gli ingredienti originali dell'utente. Deve contenere SOLO gli ingredienti mancanti per completare il NUOVO piano.", items: { type: Type.STRING } } }, required: ["recipe", "updatedShoppingList"], };
-        
-        const parseJsonFromAiResponse = (rawText) => {
-            const trimmedText = rawText.trim();
-            const jsonStart = trimmedText.indexOf('{');
-            const jsonEnd = trimmedText.lastIndexOf('}');
-            if (jsonStart !== -1 && jsonEnd !== -1) {
-                const jsonStr = trimmedText.substring(jsonStart, jsonEnd + 1);
-                try {
-                    return JSON.parse(jsonStr);
-                } catch (e) {
-                    console.error("Failed to parse JSON string:", jsonStr);
-                    throw new Error("Failed to parse JSON from AI response.");
-                }
-            }
-            throw new Error("No valid JSON object found in AI response.");
-        };
 
-        const getAiClient = () => {
-            if (!process.env.API_KEY) {
-                throw new Error("API key not found.");
-            }
-            return new GoogleGenAI({ apiKey: process.env.API_KEY });
-        };
-        const generateWeeklyPlanText = async ( weeklyIngredients, numberOfMeals, servings, excludedIngredients, planType ) => { const ai = getAiClient(); const planPrompt = `Sei un'IA specializzata nel creare piani di pasti settimanali per studenti universitari fuori sede. L'obiettivo è massimizzare l'uso degli ingredienti, minimizzare gli sprechi e il budget. TEMA DEL PIANO: "${planType}". Adatta tutte le ricette a questo tema. Ingredienti principali disponibili per la settimana: "${weeklyIngredients}". Numero di pasti da pianificare: ${numberOfMeals}. Numero di persone per cui dimensionare le ricette: ${servings}. Ingredienti da ESCLUDERE ASSOLUTAMENTE: "${excludedIngredients || 'Nessuno'}". Crea un piano composto da ${numberOfMeals} ricette diverse. Regole fondamentali: 1. Sfrutta e riutilizza gli ingredienti principali in più ricette. 2. Le ricette devono essere economiche, facili e veloci. 3. Calcola una "shoppingList" consolidata. Deve contenere SOLO gli ingredienti necessari per completare l'intero piano, ma che NON sono tra gli ingredienti principali forniti. 4. Assicurati che l'array 'recipes' contenga esattamente ${numberOfMeals} oggetti. 5. Dimensiona le quantità di ogni ricetta per ${servings} persone. 6. NON usare MAI nessuno degli ingredienti da escludere.`; const response = await ai.models.generateContent({ model: "gemini-2.5-flash", contents: planPrompt, config: { responseMimeType: "application/json", responseSchema: textPlanSchema, }, }); return parseJsonFromAiResponse(response.text); };
-        const generateRecipeImage = async (recipeName) => { const ai = getAiClient(); try { const imagePrompt = `Fotografia di cibo realistica di "${recipeName}"`; const response = await ai.models.generateContent({ model: 'gemini-2.5-flash-image', contents: { parts: [{ text: imagePrompt }] }, config: { responseModalities: [Modality.IMAGE], }, }); const imageData = response?.candidates?.[0]?.content?.parts?.[0]?.inlineData; if (imageData && imageData.data) { return `data:${imageData.mimeType};base64,${imageData.data}`; } console.warn(`No image data found for "${recipeName}".`); return 'https://via.placeholder.com/512x512/fef3c7/854d0e?text=Immagine+non+disponibile'; } catch (error) { console.error(`Error generating image for "${recipeName}":`, error); return 'https://via.placeholder.com/512x512/fef3c7/854d0e?text=Immagine+non+disponibile'; } };
-        const generateSingleRecipe = async ( currentPlan, recipeToSwapIndex, weeklyIngredients, planType, excludedIngredients ) => { const ai = getAiClient(); const recipeToSwap = currentPlan.recipes[recipeToSwapIndex]; const otherRecipes = currentPlan.recipes.filter((_, index) => index !== recipeToSwapIndex); const prompt = `Sei un'IA che aiuta uno studente a modificare un piano pasti settimanale. CONTESTO: - Ingredienti originali che lo studente ha a disposizione: "${weeklyIngredients}" - Tema del piano: "${planType}" - Ingredienti da escludere: "${excludedIngredients || 'Nessuno'}" - Il piano attuale contiene queste altre ricette: ${otherRecipes.map(r => `"${r.recipeName}"`).join(', ')} RICHIESTA: Lo studente non gradisce la ricetta "${recipeToSwap.recipeName}" e vuole sostituirla. ISTRUZIONI: 1. Crea UNA SOLA nuova ricetta che sia DIVERSA da quella da sostituire e da tutte le altre già presenti nel piano. 2. La nuova ricetta deve essere coerente con il tema, economica, facile e dimensionata per ${recipeToSwap.servings} persone. 3. **FONDAMENTALE**: Ricalcola da zero la "updatedShoppingList" consolidata. Questa lista deve contenere TUTTI e SOLO gli ingredienti necessari per la NUOVA ricetta e per le ALTRE ricette del piano, che NON sono presenti negli ingredienti originali dello studente ("${weeklyIngredients}"). 4. Non usare mai gli ingredienti da escludere.`; const response = await ai.models.generateContent({ model: "gemini-2.5-flash", contents: prompt, config: { responseMimeType: "application/json", responseSchema: swapRecipeSchema, }, }); return parseJsonFromAiResponse(response.text); };
-        const suggestWeeklyIngredients = async (idea) => { const ai = getAiClient(); try { const prompt = `Sei un'assistente culinario per studenti. Basandoti su questa idea generale per un piano pasti settimanale: "${idea}", suggerisci una lista di 5-7 ingredienti principali, economici e versatili. Rispondi SOLO con la lista di ingredienti separati da virgola. Esempio: petto di pollo, riso, broccoli, uova, passata di pomodoro.`; const response = await ai.models.generateContent({ model: "gemini-2.5-flash", contents: prompt }); return response.text.trim(); } catch (error) { console.error("Error suggesting ingredients:", error); if (error instanceof Error) { throw new Error(`Error suggesting ingredients: ${error.message}`); } throw new Error("An unknown error occurred while suggesting ingredients."); } };
-
-        // --- COMPONENTI (integrati) ---
-        const InfoItem = ({ icon, label, value }) => ( React.createElement("div",{className:"flex flex-col items-center text-center"}, React.createElement("div",{className:"text-amber-600 mb-1"},icon), React.createElement("span",{className:"text-xs font-semibold text-gray-500 uppercase tracking-wider"},label), React.createElement("span",{className:"text-lg font-bold text-gray-800"},value)) );
-        const RecipeCard = ({ recipe, onDelete, onSave, onSwap, isSaved, isSwapping }) => { return ( React.createElement("div",{className:"w-full mx-auto my-4 bg-white rounded-2xl shadow-2xl overflow-hidden border border-gray-200 relative transition-transform duration-300 hover:scale-[1.02]"}, React.createElement("div",{className:"absolute top-4 right-4 flex gap-2 z-10"},onSave && ( React.createElement("button",{onClick:onSave,disabled:isSaved,className:"bg-amber-500 text-white p-2 rounded-full hover:bg-amber-600 transition-colors focus:outline-none focus:ring-2 focus:ring-amber-400 disabled:bg-gray-400 disabled:cursor-not-allowed", "aria-label":isSaved ? "Ricetta salvata" : "Salva ricetta",title:isSaved ? "Già salvata" : "Salva"}, React.createElement(Bookmark,{className:"w-5 h-5"}))),onSwap && ( React.createElement("button",{onClick:onSwap,disabled:isSwapping,className:"bg-sky-500 text-white p-2 rounded-full hover:bg-sky-600 transition-colors focus:outline-none focus:ring-2 focus:ring-sky-400 disabled:bg-gray-400 disabled:cursor-not-allowed","aria-label":"Cambia Piatto",title:"Cambia Piatto"},isSwapping ? ( React.createElement("svg",{className:"animate-spin h-5 w-5 text-white",xmlns:"http://www.w3.org/2000/svg",fill:"none",viewBox:"0 0 24 24"}, React.createElement("circle",{className:"opacity-25",cx:"12",cy:"12",r:"10",stroke:"currentColor",strokeWidth:"4"}), React.createElement("path",{className:"opacity-75",fill:"currentColor",d:"M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"}))) : ( React.createElement(Replace,{className:"w-5 h-5"})))),onDelete && ( React.createElement("button",{onClick:onDelete,className:"bg-red-500 text-white p-2 rounded-full hover:bg-red-600 transition-colors focus:outline-none focus:ring-2 focus:ring-red-400","aria-label":"Elimina ricetta",title:"Elimina"}, React.createElement(Trash,{className:"w-5 h-5"})))),recipe.imageUrl ? ( React.createElement("img",{src:recipe.imageUrl,alt:recipe.recipeName,className:"w-full h-64 object-cover animate-fade-in"})) : ( React.createElement("div",{className:"w-full h-64 bg-gray-200 skeleton-loader"})), React.createElement("div",{className:"p-6 sm:p-8"}, React.createElement("h2",{className:"text-3xl sm:text-4xl font-bold text-amber-800 mb-2 font-serif"},recipe.recipeName), React.createElement("p",{className:"text-gray-600 mb-6"},recipe.description), React.createElement("div",{className:"grid grid-cols-2 sm:grid-cols-4 gap-4 text-center p-4 bg-amber-50 rounded-lg mb-8 border border-amber-200"}, React.createElement(InfoItem,{icon: React.createElement(Clock,{className:"w-7 h-7"}),label:"Prep",value:recipe.prepTime}), React.createElement(InfoItem,{icon: React.createElement(Clock,{className:"w-7 h-7 animate-pulse"}),label:"Cottura",value:recipe.cookTime}), React.createElement(InfoItem,{icon: React.createElement(BarChart,{className:"w-7 h-7"}),label:"Difficoltà",value:recipe.difficulty}), React.createElement(InfoItem,{icon: React.createElement(Users,{className:"w-7 h-7"}),label:"Porzioni",value:recipe.servings})), React.createElement("div",{className:"grid md:grid-cols-2 gap-8"}, React.createElement("div",null, React.createElement("h3",{className:"text-xl font-semibold text-gray-800 mb-3 flex items-center gap-2"}, React.createElement(ShoppingCart,{className:"w-5 h-5 text-amber-600"}),"Ingredienti"), React.createElement("ul",{className:"list-disc list-inside space-y-1 text-gray-700"},recipe.ingredients.map((item, index) => ( React.createElement("li",{key:index},item))))), React.createElement("div",null, React.createElement("h3",{className:"text-xl font-semibold text-gray-800 mb-3 flex items-center gap-2"}, React.createElement(Utensils,{className:"w-5 h-5 text-amber-600"}),"Istruzioni"), React.createElement("ol",{className:"list-decimal list-inside space-y-2 text-gray-700"},recipe.instructions.map((step, index) => ( React.createElement("li",{key:index},step)))))))) ); };
-        const SavedRecipesView = ({ recipes, onDelete, onBack }) => { return ( React.createElement("div",{className:"w-full max-w-4xl mx-auto animate-fade-in"}, React.createElement("div",{className:"mb-8 text-left"}, React.createElement("button",{onClick:onBack,className:"flex items-center gap-2 px-4 py-2 bg-white text-amber-800 font-semibold rounded-full shadow-md hover:bg-amber-50 border border-amber-300 transition-all duration-300"}, React.createElement(ArrowLeft,{className:"w-5 h-5"}),"Torna Indietro")),recipes.length === 0 ? ( React.createElement("div",{className:"text-center py-16 px-6 bg-white rounded-2xl shadow-lg border border-gray-200"}, React.createElement("h2",{className:"text-2xl font-bold text-gray-800 mb-2"},"Nessuna ricetta salvata"), React.createElement("p",{className:"text-gray-600"},"Torna indietro e genera la tua prima ricetta per salvarla qui!"))) : ( React.createElement("div",{className:"grid grid-cols-1 lg:grid-cols-2 gap-8"},recipes.map((recipe) => ( React.createElement(RecipeCard,{key:recipe.recipeName,recipe:recipe,onDelete:() => onDelete(recipe.recipeName)})))))) ); };
-        const WeeklyPlannerForm = ({weeklyIngredients,setWeeklyIngredients,numberOfMeals,setNumberOfMeals,servings,setServings,excludedIngredients,setExcludedIngredients,planType,setPlanType,onSubmit,isLoading,onSuggest,isSuggesting}) => { const [showSuggestionInput, setShowSuggestionInput] = useState(false); const [suggestionIdea, setSuggestionIdea] = useState(''); const handleNumericChange = (setter, currentValue, amount, min, max) => { const newValue = currentValue + amount; if (newValue >= min && newValue <= max) { setter(newValue); } }; const handleSuggestionSubmit = () => { if (suggestionIdea.trim()) { onSuggest(suggestionIdea); setShowSuggestionInput(false); setSuggestionIdea(''); } }; const planTypes = ["Equilibrato", "Vegetariano", "Economico", "Veloce (sotto 30 min)", "Proteico (per sportivi)"]; return ( React.createElement("form",{onSubmit:onSubmit,className:"w-full max-w-2xl mx-auto"}, React.createElement("div",{className:"bg-white/80 backdrop-blur-sm p-4 sm:p-6 rounded-2xl shadow-lg border border-gray-200"}, React.createElement("div",{className:"mb-6"}, React.createElement("div",{className:"flex justify-center items-center gap-4 mb-3"}, React.createElement("label",{htmlFor:"weekly-ingredients",className:"block text-lg sm:text-xl font-semibold text-gray-800 text-center"},"Ingredienti principali della settimana"), React.createElement("button",{type:"button",onClick:() => setShowSuggestionInput(!showSuggestionInput),disabled:isLoading || isSuggesting,className:"flex items-center gap-2 px-3 py-1 bg-amber-100 text-amber-800 text-sm font-semibold rounded-full hover:bg-amber-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed",title:"Ricevi un suggerimento dall'IA"}, React.createElement(Lightbulb,{className:"w-4 h-4"}), React.createElement("span",null,"Suggeriscimi!"))),showSuggestionInput && ( React.createElement("div",{className:"mb-4 p-3 bg-amber-50 border border-amber-200 rounded-lg animate-fade-in"}, React.createElement("label",{htmlFor:"suggestion-idea",className:"block text-sm font-medium text-gray-700 mb-1"},"Che tipo di piano vorresti?"), React.createElement("div",{className:"flex gap-2"}, React.createElement("input",{id:"suggestion-idea",type:"text",value:suggestionIdea,onChange:(e) => setSuggestionIdea(e.target.value),placeholder:"es. vegetariano, economico...",className:"w-full p-2 text-gray-700 bg-white border border-gray-300 rounded-md focus:ring-2 focus:ring-amber-500"}), React.createElement("button",{type:"button",onClick:handleSuggestionSubmit,className:"px-4 py-2 bg-amber-500 text-white font-semibold rounded-md hover:bg-amber-600"},"OK"), React.createElement("button",{type:"button",onClick:() => setShowSuggestionInput(false),className:"p-2 bg-gray-200 text-gray-600 rounded-md hover:bg-gray-300"}, React.createElement(X,{className:"w-5 h-5"}))))), React.createElement("textarea",{id:"weekly-ingredients",value:weeklyIngredients,onChange:(e) => setWeeklyIngredients(e.target.value),placeholder:"Es: 1 petto di pollo, 500g macinato, spinaci, passata di pomodoro...",className:"w-full h-32 p-4 text-gray-700 bg-gray-50 border border-gray-300 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-shadow duration-300 resize-none",disabled:isLoading || isSuggesting})), React.createElement("div",{className:"mb-6"}, React.createElement("label",{htmlFor:"plan-type",className:"block text-lg sm:text-xl font-semibold text-gray-800 mb-3 text-center"},"Tipo di Piano"), React.createElement("select",{id:"plan-type",value:planType,onChange:(e) => setPlanType(e.target.value),disabled:isLoading || isSuggesting,className:"w-full p-3 text-gray-700 bg-gray-50 border border-gray-300 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-shadow duration-300"},planTypes.map(type => ( React.createElement("option",{key:type,value:type},type))))), React.createElement("div",{className:"mb-6"}, React.createElement("label",{htmlFor:"excluded-ingredients",className:"block text-lg sm:text-xl font-semibold text-gray-800 mb-3 text-center"},"Ingredienti da escludere ", React.createElement("span",{className:"text-sm font-normal text-gray-500"},"(Opzionale)")), React.createElement("textarea",{id:"excluded-ingredients",value:excludedIngredients,onChange:(e) => setExcludedIngredients(e.target.value),placeholder:"Es: aglio, cipolla, lattosio...",className:"w-full h-24 p-4 text-gray-700 bg-gray-50 border border-gray-300 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-shadow duration-300 resize-none",disabled:isLoading || isSuggesting})), React.createElement("div",{className:"grid grid-cols-1 sm:grid-cols-2 gap-6"}, React.createElement("div",{className:"text-center"}, React.createElement("label",{className:"block text-lg font-semibold text-gray-800 mb-2"},"Quanti pasti?"), React.createElement("div",{className:"flex items-center justify-center gap-4"}, React.createElement("button",{type:"button",onClick:() => handleNumericChange(setNumberOfMeals, numberOfMeals, -1, 1, 7),disabled:isLoading || isSuggesting || numberOfMeals <= 1,className:"px-4 py-2 bg-amber-200 text-amber-800 rounded-full font-bold text-xl disabled:opacity-50 transition-colors hover:bg-amber-300"},"-"), React.createElement("div",{className:"flex items-center gap-2 text-xl font-bold text-gray-800"}, React.createElement(UtensilsCrossed,{className:"w-6 h-6 text-amber-600"}), React.createElement("span",null,numberOfMeals)), React.createElement("button",{type:"button",onClick:() => handleNumericChange(setNumberOfMeals, numberOfMeals, 1, 1, 7),disabled:isLoading || isSuggesting || numberOfMeals >= 7,className:"px-4 py-2 bg-amber-200 text-amber-800 rounded-full font-bold text-xl transition-colors hover:bg-amber-300"},"+"))), React.createElement("div",{className:"text-center"}, React.createElement("label",{className:"block text-lg font-semibold text-gray-800 mb-2"},"Per quante persone?"), React.createElement("div",{className:"flex items-center justify-center gap-4"}, React.createElement("button",{type:"button",onClick:() => handleNumericChange(setServings, servings, -1, 1, 10),disabled:isLoading || isSuggesting || servings <= 1,className:"px-4 py-2 bg-amber-200 text-amber-800 rounded-full font-bold text-xl disabled:opacity-50 transition-colors hover:bg-amber-300"},"-"), React.createElement("div",{className:"flex items-center gap-2 text-xl font-bold text-gray-800"}, React.createElement(Users,{className:"w-6 h-6 text-amber-600"}), React.createElement("span",null,servings)), React.createElement("button",{type:"button",onClick:() => handleNumericChange(setServings, servings, 1, 1, 10),disabled:isLoading || isSuggesting || servings >= 10,className:"px-4 py-2 bg-amber-200 text-amber-800 rounded-full font-bold text-xl transition-colors hover:bg-amber-300"},"+"))))), React.createElement("div",{className:"mt-6 flex flex-col items-center justify-center"}, React.createElement("button",{type:"submit",disabled:isLoading || isSuggesting || !weeklyIngredients.trim(),className:"flex w-full sm:w-auto items-center justify-center gap-3 px-8 py-4 bg-amber-600 text-white font-bold text-lg rounded-full shadow-lg hover:bg-amber-700 focus:outline-none focus:ring-4 focus:ring-amber-300 transition-all duration-300 transform hover:scale-105 disabled:bg-gray-400 disabled:cursor-not-allowed disabled:scale-100"},isLoading ? ( React.createElement(React.Fragment,null, React.createElement("svg",{className:"animate-spin -ml-1 mr-3 h-5 w-5 text-white",xmlns:"http://www.w3.org/2000/svg",fill:"none",viewBox:"0 0 24 24"}, React.createElement("circle",{className:"opacity-25",cx:"12",cy:"12",r:"10",stroke:"currentColor",strokeWidth:"4"}), React.createElement("path",{className:"opacity-75",fill:"currentColor",d:"M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"})),"Pianifico...")) : (isSuggesting ? ( React.createElement(React.Fragment,null, React.createElement("svg",{className:"animate-spin -ml-1 mr-3 h-5 w-5 text-white",xmlns:"http://www.w3.org/2000/svg",fill:"none",viewBox:"0 0 24 24"}, React.createElement("circle",{className:"opacity-25",cx:"12",cy:"12",r:"10",stroke:"currentColor",strokeWidth:"4"}), React.createElement("path",{className:"opacity-75",fill:"currentColor",d:"M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"})),"Suggerisco...")) : ( React.createElement(React.Fragment,null, React.createElement(CalendarDays,{className:"w-6 h-6"}),"Crea Piano Settimanale")))))) ); };
-        const WeeklyPlanView = ({ plan, onSaveRecipe, savedRecipes, onSwapRecipe, swappingIndex, onSavePlan, isPlanSaved }) => { const [justSaved, setJustSaved] = useState(false); useEffect(() => { setJustSaved(false); }, [plan]); const handleSavePlan = () => { onSavePlan(plan); setJustSaved(true); setTimeout(() => setJustSaved(false), 2000); }; return ( React.createElement("div",{className:"w-full max-w-4xl mx-auto my-8 animate-slide-up-fade-in"}, React.createElement("div",{className:"flex flex-col sm:flex-row justify-center items-center gap-4 mb-6 text-center"}, React.createElement("h2",{className:"text-3xl sm:text-4xl font-bold text-amber-800 font-serif"},plan.title), React.createElement("button",{onClick:handleSavePlan,disabled:isPlanSaved || justSaved,className:"flex items-center gap-2 px-4 py-2 bg-green-500 text-white font-semibold rounded-full shadow-md hover:bg-green-600 transition-all duration-300 disabled:bg-gray-400 disabled:cursor-not-allowed"}, React.createElement(Save,{className:"w-5 h-5"}), React.createElement("span",null,isPlanSaved ? 'Già Salvato' : justSaved ? 'Salvato!' : 'Salva Piano'))),plan.shoppingList && plan.shoppingList.length > 0 && ( React.createElement("div",{className:"mb-10 p-4 sm:p-6 bg-blue-50 rounded-2xl border-2 border-blue-200 shadow-lg"}, React.createElement("h3",{className:"text-2xl font-semibold text-gray-800 mb-4 flex items-center gap-3"}, React.createElement(ClipboardList,{className:"w-6 h-6 text-blue-600"}),"Ingredienti da Comprare"), React.createElement("ul",{className:"list-disc list-inside columns-2 sm:columns-3 gap-x-6 space-y-1 text-gray-700"},plan.shoppingList.map((item, index) => ( React.createElement("li",{key:index,className:"break-inside-avoid"},item)))))), React.createElement("div",{className:"grid grid-cols-1 lg:grid-cols-2 gap-8"},plan.recipes.map((recipe, index) => { const isSaved = savedRecipes.some(r => r.recipeName === recipe.recipeName); return ( React.createElement(RecipeCard,{key:`${recipe.recipeName}-${index}`,recipe:recipe,onSave:() => onSaveRecipe(recipe),isSaved:isSaved,onSwap:() => onSwapRecipe(index),isSwapping:swappingIndex === index}) ); }))) ); };
-        const SavedPlansView = ({ plans, onDeletePlan, onBack, onSaveRecipe, savedRecipes }) => { return ( React.createElement("div",{className:"w-full max-w-4xl mx-auto animate-fade-in"}, React.createElement("div",{className:"mb-8 text-left"}, React.createElement("button",{onClick:onBack,className:"flex items-center gap-2 px-4 py-2 bg-white text-sky-800 font-semibold rounded-full shadow-md hover:bg-sky-50 border border-sky-300 transition-all duration-300"}, React.createElement(ArrowLeft,{className:"w-5 h-5"}),"Torna Indietro")),plans.length === 0 ? ( React.createElement("div",{className:"text-center py-16 px-6 bg-white rounded-2xl shadow-lg border border-gray-200"}, React.createElement("h2",{className:"text-2xl font-bold text-gray-800 mb-2"},"Nessun piano salvato"), React.createElement("p",{className:"text-gray-600"},"Torna indietro e genera il tuo primo piano settimanale per salvarlo qui!"))) : ( React.createElement("div",{className:"space-y-12"},plans.map((plan) => ( React.createElement("div",{key:plan.id,className:"p-6 bg-white rounded-2xl shadow-xl border border-gray-200"}, React.createElement("div",{className:"flex justify-between items-center mb-4"}, React.createElement("h2",{className:"text-2xl font-bold text-amber-800 font-serif"},plan.title), React.createElement("button",{onClick:() => plan.id && onDeletePlan(plan.id),className:"p-2 text-red-500 hover:bg-red-100 rounded-full transition-colors",title:"Elimina Piano"}, React.createElement(Trash,{className:"w-6 h-6"}))),plan.shoppingList && plan.shoppingList.length > 0 && ( React.createElement("div",{className:"mb-8 p-4 bg-blue-50 rounded-lg border border-blue-200"}, React.createElement("h3",{className:"text-lg font-semibold text-gray-800 mb-2 flex items-center gap-2"}, React.createElement(ClipboardList,{className:"w-5 h-5 text-blue-600"}),"Ingredienti da Comprare"), React.createElement("ul",{className:"list-disc list-inside columns-2 sm:columns-3 gap-x-4 text-sm text-gray-700"},plan.shoppingList.map((item, index) => ( React.createElement("li",{key:index},item)))))), React.createElement("div",{className:"grid grid-cols-1 lg:grid-cols-2 gap-8"},plan.recipes.map((recipe, index) => { const isSaved = savedRecipes.some(r => r.recipeName === recipe.recipeName); return ( React.createElement(RecipeCard,{key:`${plan.id}-${recipe.recipeName}-${index}`,recipe:recipe,onSave:() => onSaveRecipe(recipe),isSaved:isSaved}) ); })))))))) ); };
-
-        // --- MAIN APP COMPONENT ---
-        const App = () => {
-        const [weeklyIngredients, setWeeklyIngredients] = useState('');
-        const [numberOfMeals, setNumberOfMeals] = useState(5);
-        const [servings, setServings] = useState(1);
-        const [excludedIngredients, setExcludedIngredients] = useState('');
-        const [planType, setPlanType] = useState('Equilibrato');
-        const [weeklyPlan, setWeeklyPlan] = useState(null);
-        const [isLoading, setIsLoading] = useState(false);
-        const [isSuggesting, setIsSuggesting] = useState(false);
-        const [swappingIndex, setSwappingIndex] = useState(null);
-        const [error, setError] = useState(null);
-        const [savedRecipes, setSavedRecipes] = useState([]);
-        const [savedPlans, setSavedPlans] = useState([]);
-        const [view, setView] = useState('planner');
-
-        useEffect(() => {
-            try {
-            const storedRecipes = localStorage.getItem('savedRecipes');
-            if (storedRecipes) setSavedRecipes(JSON.parse(storedRecipes));
-            const storedPlans = localStorage.getItem('savedPlans');
-            if (storedPlans) setSavedPlans(JSON.parse(storedPlans));
-            } catch (e) {
-            console.error("Failed to parse from localStorage", e);
-            }
-        }, []);
-
-        const persistSavedRecipes = (recipes) => {
-            localStorage.setItem('savedRecipes', JSON.stringify(recipes));
-            setSavedRecipes(recipes);
-        };
-        
-        const persistSavedPlans = (plans) => {
-            localStorage.setItem('savedPlans', JSON.stringify(plans));
-            setSavedPlans(plans);
-        };
-
-        const getFriendlyErrorMessage = (error) => {
-            const message = error?.message || 'An unknown error occurred.';
-            if (message.includes('API key not found')) { return "La chiave API non è stata trovata. L'applicazione non è configurata correttamente."; }
-            if (message.includes('API key not valid')) { return 'La chiave API non è valida o non è configurata correttamente.'; }
-            if (message.includes('429') || message.includes('quota') || message.includes('RESOURCE_EXHAUSTED')) { return 'Hai fatto troppe richieste in poco tempo! Attendi un minuto e riprova.'; }
-            if (message.includes('SAFETY')) { return 'La richiesta è stata bloccata per motivi di sicurezza. Prova a modificare il testo.'; }
-            if (message.includes('non ha la struttura corretta') || message.includes('non è valida')) { return "L'IA ha fornito una risposta in un formato non valido. A volte succede, prova a fare di nuovo la richiesta!"; }
-            return 'Qualcosa è andato storto. Riprova più tardi.';
-        };
-
-        const handlePlanSubmit = async (e) => {
-            e.preventDefault();
-            if (!weeklyIngredients.trim()) return;
-            setIsLoading(true);
-            setError(null);
-            setWeeklyPlan(null);
-            try {
-                if (!process.env.API_KEY) {
-                    throw new Error("API key not found.");
-                }
-                const textPlan = await generateWeeklyPlanText(weeklyIngredients, numberOfMeals, servings, excludedIngredients, planType);
-
-                if (!textPlan || !Array.isArray(textPlan.recipes) || !Array.isArray(textPlan.shoppingList) || !textPlan.title) {
-                    console.error("Risposta AI non valida o incompleta:", textPlan);
-                    throw new Error("La risposta dell'IA non ha la struttura corretta.");
-                }
-                
-                // Mostra subito il piano con i loader per le immagini
-                setWeeklyPlan(textPlan);
-
-                const imagePromises = textPlan.recipes.map(recipe => generateRecipeImage(recipe.recipeName));
-                const imageUrls = await Promise.all(imagePromises);
-
-                const recipesWithImages = textPlan.recipes.map((recipe, index) => ({
-                    ...recipe,
-                    imageUrl: imageUrls[index],
-                }));
-
-                setWeeklyPlan({ ...textPlan, recipes: recipesWithImages });
-
-            } catch (err) {
-                console.error("Plan generation failed:", err);
-                setError(getFriendlyErrorMessage(err));
-                setWeeklyPlan(null); // Pulisci il piano parziale in caso di errore
-            } finally {
-                setIsLoading(false);
-            }
-        };
-
-        const handleSwapRecipe = async (recipeIndex) => {
-            if (!weeklyPlan) return;
-            setSwappingIndex(recipeIndex);
-            setError(null);
+        // --- GEMINI SERVICE ---
+        const geminiService = {
+            ai: null,
             
-            const originalPlan = JSON.parse(JSON.stringify(weeklyPlan)); 
-
-            try {
+            init() {
                 if (!process.env.API_KEY) {
-                    throw new Error("API key not found.");
+                    return false;
                 }
-                setWeeklyPlan(currentPlan => {
-                    if (!currentPlan) return null;
-                    const updatedRecipes = [...currentPlan.recipes];
-                    updatedRecipes[recipeIndex] = { ...updatedRecipes[recipeIndex], imageUrl: undefined };
-                    return { ...currentPlan, recipes: updatedRecipes };
-                });
+                this.ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+                return true;
+            },
 
-                const { recipe: newRecipeData, updatedShoppingList } = await generateSingleRecipe(originalPlan, recipeIndex, weeklyIngredients, planType, excludedIngredients);
-                
-                if (!newRecipeData || !updatedShoppingList || !newRecipeData.recipeName) {
-                     console.error("Risposta AI per lo swap non valida:", { newRecipeData, updatedShoppingList });
-                     throw new Error("La risposta dell'IA per la sostituzione non è valida.");
-                }
-
-                const newImageUrl = await generateRecipeImage(newRecipeData.recipeName);
-                
-                const finalNewRecipe = { ...newRecipeData, imageUrl: newImageUrl };
-
-                setWeeklyPlan(currentPlan => {
-                    if (!currentPlan) return null;
-                    const updatedRecipes = [...currentPlan.recipes];
-                    updatedRecipes[recipeIndex] = finalNewRecipe;
-                    return {
-                        ...currentPlan,
-                        recipes: updatedRecipes,
-                        shoppingList: updatedShoppingList
-                    };
-                });
-            } catch (err) {
-                setError(getFriendlyErrorMessage(err));
-                setWeeklyPlan(originalPlan);
-            } finally {
-                setSwappingIndex(null);
-            }
-        };
-
-
-        const handleSuggestion = async (idea) => {
-            if (idea && idea.trim()) {
-                setIsSuggesting(true);
-                setError(null);
-                try {
-                    if (!process.env.API_KEY) {
-                        throw new Error("API key not found.");
+            parseJsonFromAiResponse(text) {
+                const match = text.match(/```json\n([\s\S]*?)\n```/);
+                if (match) {
+                    try {
+                        return JSON.parse(match[1]);
+                    } catch (e) {
+                        console.error("Failed to parse JSON from code block:", e);
+                        throw new Error("Invalid JSON format in AI response.");
                     }
-                    const suggestedIngredients = await suggestWeeklyIngredients(idea);
-                    setWeeklyIngredients(suggestedIngredients);
-                } catch (err) {
-                    setError(getFriendlyErrorMessage(err));
-                } finally {
-                    setIsSuggesting(false);
                 }
+                // Fallback for plain JSON
+                try {
+                    return JSON.parse(text);
+                } catch(e) {
+                     console.error("Failed to parse plain text as JSON:", e);
+                     throw new Error("AI response is not valid JSON.");
+                }
+            },
+            
+            async generatePlan(options) {
+                if (!this.ai) throw new Error("API key not configured.");
+                
+                const prompt = `Crea un piano pasti settimanale per ${options.people} persona/e. Il piano deve includere ${options.meals} pasti.
+                Stile di cucina: ${options.diet}.
+                Escludi questi ingredienti: ${options.excludedIngredients || 'nessuno'}.
+                Fornisci una risposta in formato JSON seguendo lo schema. 
+                Assicurati che ogni ricetta abbia un nome, una descrizione accattivante, la lista di ingredienti, le istruzioni passo-passo, il tempo di preparazione e la difficoltà.
+                Includi anche una lista della spesa consolidata per tutti i pasti. La lingua deve essere l'italiano.`;
+
+                const planSchema = {
+                    type: Type.OBJECT,
+                    properties: {
+                        planTitle: { type: Type.STRING },
+                        recipes: {
+                            type: Type.ARRAY,
+                            items: {
+                                type: Type.OBJECT,
+                                properties: {
+                                    name: { type: Type.STRING },
+                                    description: { type: Type.STRING },
+                                    ingredients: { type: Type.ARRAY, items: { type: Type.STRING } },
+                                    instructions: { type: Type.ARRAY, items: { type: Type.STRING } },
+                                    prepTime: { type: Type.STRING },
+                                    difficulty: { type: Type.STRING, description: "Valori possibili: Facile, Medio, Difficile" },
+                                },
+                                required: ["name", "description", "ingredients", "instructions", "prepTime", "difficulty"]
+                            }
+                        },
+                        shoppingList: {
+                            type: Type.ARRAY,
+                            items: { type: Type.STRING }
+                        },
+                    },
+                    required: ["planTitle", "recipes", "shoppingList"]
+                };
+
+                const response = await this.ai.models.generateContent({
+                    model: 'gemini-2.5-flash',
+                    contents: prompt,
+                    config: {
+                        responseMimeType: "application/json",
+                        responseSchema: planSchema,
+                    }
+                });
+                
+                return this.parseJsonFromAiResponse(response.text);
+            },
+
+            async generateImage(prompt) {
+                if (!this.ai) throw new Error("API key not configured.");
+                 const response = await this.ai.models.generateImages({
+                    model: 'imagen-4.0-generate-001',
+                    prompt: `Una foto realistica e appetitosa di: ${prompt}, stile food photography, luce naturale, su un tavolo di legno rustico`,
+                    config: { numberOfImages: 1 }
+                });
+                return `data:image/png;base64,${response.generatedImages[0].image.imageBytes}`;
+            },
+
+            async swapRecipe(options, currentPlan) {
+                 if (!this.ai) throw new Error("API key not configured.");
+                
+                const existingRecipeNames = currentPlan.recipes.map(r => r.name).join(', ');
+
+                const prompt = `Sostituisci la ricetta "${options.recipeToReplace.name}" con una nuova ricetta che si adatti a questo piano pasti:
+                - Stile di cucina: ${options.diet}
+                - Persone: ${options.people}
+                - Ingredienti da escludere: ${options.excludedIngredients || 'nessuno'}
+                - Altre ricette nel piano: ${existingRecipeNames}
+                La nuova ricetta non deve essere una di quelle già presenti.
+                Fornisci solo la nuova ricetta in formato JSON, seguendo lo schema. La lingua deve essere l'italiano.`;
+                
+                 const recipeSchema = {
+                    type: Type.OBJECT,
+                    properties: {
+                        name: { type: Type.STRING },
+                        description: { type: Type.STRING },
+                        ingredients: { type: Type.ARRAY, items: { type: Type.STRING } },
+                        instructions: { type: Type.ARRAY, items: { type: Type.STRING } },
+                        prepTime: { type: Type.STRING },
+                        difficulty: { type: Type.STRING, description: "Valori possibili: Facile, Medio, Difficile" },
+                    },
+                    required: ["name", "description", "ingredients", "instructions", "prepTime", "difficulty"]
+                };
+
+                const response = await this.ai.models.generateContent({
+                    model: 'gemini-2.5-flash',
+                    contents: prompt,
+                    config: {
+                        responseMimeType: "application/json",
+                        responseSchema: recipeSchema,
+                    }
+                });
+
+                return this.parseJsonFromAiResponse(response.text);
+            },
+            
+            async analyzeNutrition(recipeName, ingredients) {
+                if (!this.ai) throw new Error("API key not configured.");
+                const prompt = `Analizza i valori nutrizionali per una porzione della ricetta "${recipeName}" con questi ingredienti: ${ingredients.join(', ')}.
+                Fornisci una stima per calorie (kcal), proteine (g), carboidrati (g), e grassi (g).
+                Rispondi solo in formato JSON.`;
+
+                 const nutritionSchema = {
+                    type: Type.OBJECT,
+                    properties: {
+                        calories: { type: Type.STRING, description: "Es: 450 kcal" },
+                        protein: { type: Type.STRING, description: "Es: 25g" },
+                        carbs: { type: Type.STRING, description: "Es: 30g" },
+                        fats: { type: Type.STRING, description: "Es: 20g" },
+                    },
+                    required: ["calories", "protein", "carbs", "fats"]
+                };
+
+                const response = await this.ai.models.generateContent({
+                     model: 'gemini-2.5-flash',
+                     contents: prompt,
+                     config: {
+                        responseMimeType: "application/json",
+                        responseSchema: nutritionSchema,
+                    }
+                });
+                return this.parseJsonFromAiResponse(response.text);
             }
         };
 
-        const handleSaveRecipe = (recipeToSave) => {
-            const isAlreadySaved = savedRecipes.some(r => r.recipeName === recipeToSave.recipeName);
-            if (!isAlreadySaved && recipeToSave.imageUrl) {
-                const newSavedRecipes = [...savedRecipes, recipeToSave];
-                persistSavedRecipes(newSavedRecipes);
-            }
+        // --- COMPONENTS ---
+
+        const RecipeCard = ({ recipe, onSwap, isSwapping, onAnalyze, isAnalyzing }) => {
+            return React.createElement('div', { className: 'bg-white rounded-xl shadow-lg overflow-hidden transform hover:scale-105 transition-transform duration-300 animate-slide-up-fade-in' },
+                React.createElement('div', { className: 'h-48 w-full bg-gray-200 skeleton-loader' },
+                    recipe.imageUrl && React.createElement('img', { src: recipe.imageUrl, alt: `Foto di ${recipe.name}`, className: 'w-full h-full object-cover' })
+                ),
+                React.createElement('div', { className: 'p-6' },
+                    React.createElement('h3', { className: 'text-2xl font-bold text-orange-800 mb-2' }, recipe.name),
+                    React.createElement('p', { className: 'text-gray-600 mb-4' }, recipe.description),
+                    React.createElement('div', { className: 'flex items-center justify-between text-sm text-gray-500 mb-6' },
+                        React.createElement('span', { className: 'flex items-center' }, React.createElement(Clock, { className: 'w-4 h-4 mr-1 text-orange-600' }), recipe.prepTime),
+                        React.createElement('span', { className: 'flex items-center' }, React.createElement(UtensilsCrossed, { className: 'w-4 h-4 mr-1 text-orange-600' }), recipe.difficulty)
+                    ),
+                    React.createElement('div', { className: 'mb-6' },
+                        React.createElement('h4', { className: 'font-semibold text-orange-700 mb-2' }, 'Ingredienti'),
+                        React.createElement('ul', { className: 'list-disc list-inside text-gray-700 space-y-1' },
+                            recipe.ingredients.map((ing, i) => React.createElement('li', { key: i }, ing))
+                        )
+                    ),
+                    React.createElement('div', { className: 'mb-6' },
+                        React.createElement('h4', { className: 'font-semibold text-orange-700 mb-2' }, 'Istruzioni'),
+                        React.createElement('ol', { className: 'list-decimal list-inside text-gray-700 space-y-2' },
+                            recipe.instructions.map((step, i) => React.createElement('li', { key: i }, step))
+                        )
+                    ),
+                    // Nutrition Analysis Section
+                    React.createElement('div', { className: 'mt-6 p-4 bg-amber-50 rounded-lg' },
+                        recipe.nutrition ? (
+                            React.createElement('div', null,
+                                React.createElement('h4', { className: 'font-semibold text-orange-700 mb-2' }, 'Valori Nutrizionali (stima per porzione)'),
+                                React.createElement('div', { className: 'grid grid-cols-2 gap-2 text-sm' },
+                                    React.createElement('p', null, React.createElement('strong', null, 'Calorie:'), ` ${recipe.nutrition.calories}`),
+                                    React.createElement('p', null, React.createElement('strong', null, 'Proteine:'), ` ${recipe.nutrition.protein}`),
+                                    React.createElement('p', null, React.createElement('strong', null, 'Carboidrati:'), ` ${recipe.nutrition.carbs}`),
+                                    React.createElement('p', null, React.createElement('strong', null, 'Grassi:'), ` ${recipe.nutrition.fats}`)
+                                )
+                            )
+                        ) : (
+                             React.createElement('button', {
+                                onClick: onAnalyze,
+                                disabled: isAnalyzing,
+                                className: 'w-full flex items-center justify-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-orange-700 bg-orange-100 hover:bg-orange-200 disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-wait'
+                            },
+                                isAnalyzing ? (
+                                    React.createElement(React.Fragment, null,
+                                        React.createElement('svg', { className: 'animate-spin -ml-1 mr-3 h-5 w-5 text-orange-600', xmlns: 'http://www.w3.org/2000/svg', fill: 'none', viewBox: '0 0 24 24' },
+                                            React.createElement('circle', { className: 'opacity-25', cx: '12', cy: '12', r: '10', stroke: 'currentColor', strokeWidth: '4' }),
+                                            React.createElement('path', { className: 'opacity-75', fill: 'currentColor', d: 'M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z' })
+                                        ),
+                                        'Analizzo...'
+                                    )
+                                ) : (
+                                    React.createElement(React.Fragment, null,
+                                        React.createElement(HeartPulse, { className: 'w-5 h-5 mr-2' }),
+                                        'Analizza Dati Nutrizionali'
+                                    )
+                                )
+                            )
+                        )
+                    ),
+                    // Swap Button
+                    React.createElement('div', { className: 'mt-6' },
+                        React.createElement('button', {
+                            onClick: onSwap,
+                            disabled: isSwapping,
+                            className: 'w-full flex items-center justify-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:bg-gray-100 disabled:cursor-wait'
+                        },
+                            isSwapping ? (
+                                React.createElement(React.Fragment, null,
+                                    React.createElement('svg', { className: 'animate-spin -ml-1 mr-3 h-5 w-5 text-gray-500', xmlns: 'http://www.w3.org/2000/svg', fill: 'none', viewBox: '0 0 24 24' },
+                                        React.createElement('circle', { className: 'opacity-25', cx: '12', cy: '12', r: '10', stroke: 'currentColor', strokeWidth: '4' }),
+                                        React.createElement('path', { className: 'opacity-75', fill: 'currentColor', d: 'M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z' })
+                                    ),
+                                    'Sostituisco...'
+                                )
+                            ) : (
+                                React.createElement(React.Fragment, null,
+                                    React.createElement(Replace, { className: 'w-5 h-5 mr-2' }),
+                                    'Cambia questa ricetta'
+                                )
+                            )
+                        )
+                    )
+                )
+            );
         };
 
-        const handleDeleteRecipe = (recipeName) => {
-            const newSavedRecipes = savedRecipes.filter(r => r.recipeName !== recipeName);
-            persistSavedRecipes(newSavedRecipes);
+        const WeeklyPlanView = ({ plan, onSwapRecipe, swappingIndex, onAnalyzeNutrition, analyzingIndex }) => {
+            return React.createElement('div', { className: 'animate-fade-in' },
+                React.createElement('h2', { className: 'text-4xl font-extrabold text-center text-orange-900 mb-4' }, plan.planTitle),
+                React.createElement('div', { className: 'bg-white rounded-xl shadow-md p-6 mb-12' },
+                    React.createElement('h3', { className: 'text-2xl font-bold text-orange-800 mb-4 flex items-center' },
+                       React.createElement(ShoppingCart, { className: 'w-6 h-6 mr-3 text-orange-600' }),
+                       'Lista della Spesa'
+                    ),
+                     React.createElement('ul', { className: 'columns-2 md:columns-3 list-disc list-inside space-y-1 text-gray-700' },
+                        plan.shoppingList.map((item, index) => React.createElement('li', { key: index }, item))
+                    )
+                ),
+                React.createElement('div', { className: 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8' },
+                    plan.recipes.map((recipe, index) =>
+                        React.createElement(RecipeCard, {
+                            key: recipe.name,
+                            recipe: recipe,
+                            onSwap: () => onSwapRecipe(recipe, index),
+                            isSwapping: swappingIndex === index,
+                            onAnalyze: () => onAnalyzeNutrition(recipe, index),
+                            isAnalyzing: analyzingIndex === index,
+                        })
+                    )
+                )
+            );
+        };
+
+        const WeeklyPlannerForm = ({ onGenerate, isGenerating }) => {
+            const [meals, setMeals] = useState(5);
+            const [people, setPeople] = useState(1);
+            const [diet, setDiet] = useState('varia');
+            const [excludedIngredients, setExcludedIngredients] = useState('');
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                onGenerate({ meals, people, diet, excludedIngredients });
+            };
+
+            const Counter = ({ label, value, onIncrement, onDecrement, icon }) => (
+                React.createElement('div', {className: 'text-center'},
+                    React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, label),
+                    React.createElement('div', { className: 'flex items-center justify-center space-x-4' },
+                        React.createElement('button', { type: 'button', onClick: onDecrement, className: 'w-10 h-10 rounded-full bg-yellow-200 text-yellow-800 hover:bg-yellow-300 transition-colors disabled:bg-gray-200' , disabled: value <= 1}, '-'),
+                        React.createElement('div', { className: 'flex items-center text-xl font-semibold' },
+                            React.createElement('span', { className: 'text-orange-600 mr-2'}, icon),
+                            value
+                        ),
+                        React.createElement('button', { type: 'button', onClick: onIncrement, className: 'w-10 h-10 rounded-full bg-yellow-200 text-yellow-800 hover:bg-yellow-300 transition-colors' }, '+')
+                    )
+                )
+            );
+
+            return React.createElement('form', { onSubmit: handleSubmit, className: 'space-y-8 animate-slide-in-right' },
+                React.createElement('div', { className: 'bg-white p-8 rounded-2xl shadow-lg' },
+                    React.createElement('div', { className: 'grid grid-cols-1 md:grid-cols-2 gap-8' },
+                        React.createElement('div', null,
+                            React.createElement('label', { htmlFor: 'diet', className: 'block text-sm font-medium text-gray-700' }, 'Stile di cucina'),
+                            React.createElement('select', {
+                                id: 'diet',
+                                value: diet,
+                                onChange: (e) => setDiet(e.target.value),
+                                className: 'mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm rounded-md'
+                            },
+                                React.createElement('option', { value: 'varia' }, 'Varia'),
+                                React.createElement('option', { value: 'vegetariana' }, 'Vegetariana'),
+                                React.createElement('option', { value: 'vegana' }, 'Vegana'),
+                                React.createElement('option', { value: 'pescetariana' }, 'Pescetariana'),
+                                React.createElement('option', { value: 'veloce (sotto 30 min)' }, 'Veloce (sotto 30 min)'),
+                                React.createElement('option', { value: 'leggera e salutare' }, 'Leggera e Salutare')
+                            )
+                        ),
+                        React.createElement('div', null,
+                            React.createElement('label', { htmlFor: 'excluded', className: 'block text-sm font-medium text-gray-700' }, 'Ingredienti da escludere (Opzionale)'),
+                            React.createElement('input', {
+                                type: 'text',
+                                id: 'excluded',
+                                value: excludedIngredients,
+                                onChange: (e) => setExcludedIngredients(e.target.value),
+                                placeholder: 'Es: aglio, cipolla, lattosio...',
+                                className: 'mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-orange-500 focus:border-orange-500 sm:text-sm'
+                            })
+                        )
+                    )
+                ),
+                 React.createElement('div', { className: 'bg-white p-8 rounded-2xl shadow-lg' },
+                    React.createElement('div', { className: 'grid grid-cols-1 md:grid-cols-2 gap-8 items-center' },
+                        React.createElement(Counter, {
+                            label: 'Quanti pasti?',
+                            value: meals,
+                            onIncrement: () => setMeals(m => m + 1),
+                            onDecrement: () => setMeals(m => Math.max(1, m - 1)),
+                            icon: React.createElement(ChefHat, {className: 'w-6 h-6'})
+                        }),
+                        React.createElement(Counter, {
+                            label: 'Per quante persone?',
+                            value: people,
+                            onIncrement: () => setPeople(p => p + 1),
+                            onDecrement: () => setPeople(p => Math.max(1, p - 1)),
+                            icon: React.createElement(Users, {className: 'w-6 h-6'})
+                        })
+                     )
+                 ),
+                React.createElement('button', {
+                    type: 'submit',
+                    disabled: isGenerating,
+                    className: 'w-full flex items-center justify-center px-6 py-4 border border-transparent text-lg font-bold rounded-xl text-white bg-orange-600 hover:bg-orange-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 transition-transform transform hover:scale-105 disabled:bg-gray-400 disabled:cursor-not-allowed'
+                },
+                    isGenerating ?
+                        React.createElement(React.Fragment, null,
+                            React.createElement('svg', { className: 'animate-spin -ml-1 mr-3 h-5 w-5 text-white', xmlns: 'http://www.w3.org/2000/svg', fill: 'none', viewBox: '0 0 24 24' },
+                                React.createElement('circle', { className: 'opacity-25', cx: '12', cy: '12', r: '10', stroke: 'currentColor', strokeWidth: '4' }),
+                                React.createElement('path', { className: 'opacity-75', fill: 'currentColor', d: 'M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z' })
+                            ),
+                            'Creo il tuo piano...'
+                        ) :
+                         React.createElement(React.Fragment, null,
+                            React.createElement(CalendarDays, { className: 'w-6 h-6 mr-3' }),
+                            'Crea Piano Settimanale'
+                        )
+                )
+            );
+        };
+
+        const App = () => {
+            const [plan, setPlan] = useState(null);
+            const [isGenerating, setIsGenerating] = useState(false);
+            const [error, setError] = useState('');
+            const [formOptions, setFormOptions] = useState(null);
+            const [swappingIndex, setSwappingIndex] = useState(-1);
+            const [analyzingIndex, setAnalyzingIndex] = useState(-1);
+             const [isApiReady, setIsApiReady] = useState(false);
+
+            useEffect(() => {
+                const ready = geminiService.init();
+                 setIsApiReady(ready);
+                 if (!ready) {
+                     setError("La chiave API non è stata trovata. L'applicazione non è configurata correttamente.");
+                 }
+            }, []);
+
+             const getFriendlyErrorMessage = (e) => {
+                console.error(e);
+                if (e.message.includes("API key not valid")) {
+                    return "La chiave API non è valida. Controllala e riprova.";
+                }
+                if (e.message.includes("Invalid JSON") || e instanceof SyntaxError) {
+                    return "L'IA ha fornito una risposta in un formato non valido. A volte succede, prova a fare di nuovo la richiesta!";
+                }
+                 if (e.message.includes("API key not configured")) {
+                      return "La chiave API non è stata trovata. L'applicazione non è configurata correttamente.";
+                 }
+                return "Oops! Qualcosa è andato storto. Riprova più tardi.";
+            };
+
+            const handleGeneratePlan = async (options) => {
+                if (!isApiReady) return;
+                setIsGenerating(true);
+                setError('');
+                setPlan(null);
+                setFormOptions(options);
+
+                try {
+                    const generatedPlan = await geminiService.generatePlan(options);
+                    
+                    if (!generatedPlan || !Array.isArray(generatedPlan.recipes) || !generatedPlan.recipes.length) {
+                        throw new Error("Invalid plan structure received from AI.");
+                    }
+
+                    // Generate images for all recipes in parallel
+                    const imagePromises = generatedPlan.recipes.map(recipe =>
+                        geminiService.generateImage(recipe.name).catch(e => {
+                            console.error(`Failed to generate image for ${recipe.name}:`, e);
+                            return null; // Return null on failure so Promise.all doesn't fail
+                        })
+                    );
+
+                    const imageUrls = await Promise.all(imagePromises);
+                    
+                    const recipesWithImages = generatedPlan.recipes.map((recipe, index) => ({
+                        ...recipe,
+                        imageUrl: imageUrls[index]
+                    }));
+
+                    setPlan({ ...generatedPlan, recipes: recipesWithImages });
+
+                } catch (e) {
+                    setError(getFriendlyErrorMessage(e));
+                } finally {
+                    setIsGenerating(false);
+                }
+            };
+
+            const handleSwapRecipe = async (recipeToReplace, index) => {
+                setSwappingIndex(index);
+                setError('');
+                try {
+                    const newRecipe = await geminiService.swapRecipe({ ...formOptions, recipeToReplace }, plan);
+                    
+                     if (!newRecipe || !newRecipe.name) {
+                        throw new Error("Invalid recipe structure received from AI for swap.");
+                    }
+                    
+                    const imageUrl = await geminiService.generateImage(newRecipe.name).catch(e => null);
+                    const finalNewRecipe = {...newRecipe, imageUrl};
+
+                    const updatedRecipes = [...plan.recipes];
+                    updatedRecipes[index] = finalNewRecipe;
+                    setPlan(prevPlan => ({...prevPlan, recipes: updatedRecipes }));
+
+                } catch(e) {
+                    setError(getFriendlyErrorMessage(e));
+                } finally {
+                    setSwappingIndex(-1);
+                }
+            };
+            
+            const handleAnalyzeNutrition = async (recipe, index) => {
+                setAnalyzingIndex(index);
+                setError('');
+                 try {
+                     const nutritionData = await geminiService.analyzeNutrition(recipe.name, recipe.ingredients);
+                     
+                     const updatedRecipes = plan.recipes.map((r, i) => {
+                         if (i === index) {
+                             return { ...r, nutrition: nutritionData };
+                         }
+                         return r;
+                     });
+                     setPlan(prev => ({...prev, recipes: updatedRecipes}));
+
+                 } catch(e) {
+                      setError(getFriendlyErrorMessage(e));
+                 } finally {
+                     setAnalyzingIndex(-1);
+                 }
+            }
+
+            return React.createElement('div', { className: 'min-h-screen text-gray-800' },
+                React.createElement('main', { className: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12' },
+                    React.createElement('header', { className: 'text-center mb-16' },
+                        React.createElement('div', {className: 'flex justify-center items-center mb-4'},
+                            React.createElement(ChefHat, { className: 'w-16 h-16 text-orange-600' })
+                        ),
+                        React.createElement('h1', { className: 'text-5xl md:text-6xl font-extrabold text-orange-900' }, 'Chef AI'),
+                        React.createElement('p', { className: 'mt-4 text-xl text-gray-500' }, 'Il tuo assistente personale per piani pasto deliziosi e senza stress.')
+                    ),
+                    
+                    !plan && React.createElement(WeeklyPlannerForm, { onGenerate: handleGeneratePlan, isGenerating: isGenerating }),
+
+                    error && React.createElement('div', { className: 'mt-8 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative animate-fade-in', role: 'alert' },
+                         React.createElement('strong', { className: 'font-bold' }, 'Oops! '),
+                         React.createElement('span', { className: 'block sm:inline' }, error)
+                    ),
+                    
+                    plan && React.createElement(WeeklyPlanView, {
+                        plan: plan,
+                        onSwapRecipe: handleSwapRecipe,
+                        swappingIndex: swappingIndex,
+                        onAnalyzeNutrition: handleAnalyzeNutrition,
+                        analyzingIndex: analyzingIndex,
+                    })
+                )
+            );
         };
         
-        const handleSavePlan = (planToSave) => {
-            const planWithId = { ...planToSave, id: Date.now().toString() };
-            const newSavedPlans = [...savedPlans, planWithId];
-            persistSavedPlans(newSavedPlans);
-        };
-
-        const handleDeletePlan = (planId) => {
-            const newSavedPlans = savedPlans.filter(p => p.id !== planId);
-            persistSavedPlans(newSavedPlans);
-        };
-
-        const renderContent = () => {
-            switch (view) {
-            case 'savedRecipes':
-                return React.createElement(SavedRecipesView, { recipes: savedRecipes, onDelete: handleDeleteRecipe, onBack: () => setView('planner') });
-            case 'savedPlans':
-                return React.createElement(SavedPlansView, { plans: savedPlans, onDeletePlan: handleDeletePlan, onBack: () => setView('planner'), onSaveRecipe: handleSaveRecipe, savedRecipes: savedRecipes });
-            case 'planner':
-            default:
-                return (
-                React.createElement(React.Fragment,null, React.createElement("div",{className:"flex justify-center items-center gap-4 mb-10"}, React.createElement("button",{onClick:() => setView('savedRecipes'),className:"flex items-center gap-3 px-6 py-3 bg-white text-amber-800 font-bold text-lg rounded-full shadow-lg hover:bg-amber-50 border-2 border-amber-300 transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-amber-200"}, React.createElement(BookOpen,{className:"w-6 h-6"}),"Le mie Ricette (",savedRecipes.length,")"), React.createElement("button",{onClick:() => setView('savedPlans'),className:"flex items-center gap-3 px-6 py-3 bg-white text-sky-800 font-bold text-lg rounded-full shadow-lg hover:bg-sky-50 border-2 border-sky-300 transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-sky-200"}, React.createElement(Archive,{className:"w-6 h-6"}),"I miei Piani (",savedPlans.length,")")), React.createElement(WeeklyPlannerForm,{weeklyIngredients:weeklyIngredients,setWeeklyIngredients:setWeeklyIngredients,numberOfMeals:numberOfMeals,setNumberOfMeals:setNumberOfMeals,servings:servings,setServings:setServings,excludedIngredients:excludedIngredients,setExcludedIngredients:setExcludedIngredients,planType:planType,setPlanType:setPlanType,onSubmit:handlePlanSubmit,isLoading:isLoading,onSuggest:handleSuggestion,isSuggesting:isSuggesting}),error && ( React.createElement("div",{className:"mt-8 max-w-4xl mx-auto bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg text-center",role:"alert"}, React.createElement("strong",{className:"font-bold"},"Oops! "), React.createElement("span",{className:"block sm:inline"},error))),weeklyPlan && !isLoading && ( React.createElement(WeeklyPlanView,{plan:weeklyPlan,onSaveRecipe:handleSaveRecipe,savedRecipes:savedRecipes,onSwapRecipe:handleSwapRecipe,swappingIndex:swappingIndex,onSavePlan:handleSavePlan,isPlanSaved:savedPlans.some(p => p.title === weeklyPlan.title && p.recipes.length === weeklyPlan.recipes.length)})))
-                );
-            }
-        };
-
-        return (
-            React.createElement("div",{className:"min-h-screen bg-amber-50 font-sans text-gray-800 p-4 sm:p-6 lg:p-8"}, React.createElement("main",{className:"container mx-auto"}, React.createElement("header",{className:"text-center my-8 sm:my-12"}, React.createElement("div",{className:"flex justify-center items-center gap-4 mb-4"}, React.createElement(ChefHat,{className:"w-12 h-12 text-amber-700"}), React.createElement("h1",{className:"text-4xl sm:text-5xl font-bold text-amber-800 font-serif"},"Chef AI")), React.createElement("p",{className:"text-lg text-gray-600 max-w-2xl mx-auto"},view === 'planner' ? "Il tuo pianificatore di pasti settimanale per la vita da studente. Inserisci la spesa e ottieni un piano anti-spreco!" : view === 'savedRecipes' ? "Le tue ricette preferite, sempre a portata di mano." : "I tuoi piani settimanali, pronti per essere consultati.")), React.createElement("div",{key:view,className:"animate-slide-in-right"},renderContent()), React.createElement("footer",{className:"text-center mt-12 py-4 border-t border-gray-200"}, React.createElement("p",{className:"text-sm text-gray-500"},"Powered by Google Gemini."))))
-        );
-        };
-
-        const rootElement = document.getElementById('root');
-        if (!rootElement) {
-        throw new Error("Could not find root element to mount to");
-        }
-        const root = ReactDOM.createRoot(rootElement);
-        root.render(React.createElement(React.StrictMode, null, React.createElement(App, null)));
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(React.createElement(App));
     </script>
-  <script type="module" src="/index.tsx"></script>
-</body>
+  </body>
 </html>
